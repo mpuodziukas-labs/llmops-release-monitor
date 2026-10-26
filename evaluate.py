@@ -96,11 +96,14 @@ def render(rows):
     return "\n".join(lines), c == len(pl) and p == len(ct)
 
 
-def main():
+def main(argv=()):
+    if argv:
+        print("evaluate: unexpected argument: " + argv[0], file=sys.stderr)
+        return 2
     text, ok = render(run())
     print(text)
     return 0 if ok else 1
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))
