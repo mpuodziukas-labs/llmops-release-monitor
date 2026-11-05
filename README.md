@@ -2,6 +2,8 @@
 
 Proves: LLMOps release safety: eval-gated promotion, canary rollback, drift and cost monitoring, with a tamper-evident audit log. Verify in 60s: `python3 evaluate.py`.
 
+Where this fits: NIST AI RMF function MANAGE. Sources in SOURCES.md.
+
 ## Ticket
 
 | Field | Value |
