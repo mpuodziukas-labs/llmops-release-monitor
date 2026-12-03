@@ -4,6 +4,24 @@ Proves: LLMOps release safety: eval-gated promotion, canary rollback, drift and 
 
 Where this fits: NIST AI RMF function MANAGE. Sources in SOURCES.md.
 
+## Architecture
+
+```mermaid
+flowchart LR
+    EVAL["evaluate.py: run"] --> REG["releasemon.py: Registry, audit log"]
+    EVAL --> GATE["releasemon.py: gate"]
+    EVAL --> CAN["releasemon.py: canary, slo_breaches"]
+    EVAL --> PSI["releasemon.py: psi"]
+    EVAL --> KAP["releasemon.py: cohen_kappa, judge_drifted"]
+    REG --> CHAIN["releasemon.py: verify_chain"]
+    GATE --> OUT["evaluate.py: render"]
+    CAN --> OUT
+    PSI --> OUT
+    KAP --> OUT
+    CHAIN --> OUT
+    MUT["mutants.py"] -. edits copies, needs red .-> TST["tests/test_release_monitor.py"]
+```
+
 ## Ticket
 
 | Field | Value |
@@ -37,6 +55,8 @@ A bank, drugmaker, utility or logistics firm changes its LLM app: a new prompt, 
 python3 evaluate.py
 python3 -m unittest discover -s tests
 ```
+
+In a container: `docker build -t llmops-release-monitor . && docker run --rm llmops-release-monitor`
 
 `evaluate.py` prints this (exit code 1 if any planted failure is missed or any control fails):
 
