@@ -131,7 +131,7 @@ The traffic is synthetic. Latency, tokens, prices and quality labels come from s
 
 Agent verification contract: [AGENTS.md](AGENTS.md)
 
-## Architecture
+## File map
 
 | Path | Role | Lines |
 |---|---|---|
