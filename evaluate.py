@@ -49,6 +49,12 @@ def judge(flip, lenient):
     return "alert" if rm.judge_drifted(k_ref, k) else "stable"
 
 
+def streaming():
+    """Error rate steps from 0.20 to 0.35 at index 200; alarm must land within 50 samples."""
+    i = rm.page_hinkley(rm.gauss_stream([(200, 0.20, 0.03), (200, 0.35, 0.03)], 11), **rm.PH)
+    return "alert" if i is not None and 200 <= i < 250 else "miss"
+
+
 def audit(tamper):
     reg = fresh()
     reg.log("canary", {"version": "v2", "quality": 0.91})
@@ -67,6 +73,7 @@ CASES = [
     ("cost blow-up rolls back", "planted", "rollback:cost", lambda: canary_reason("v5-costly")),
     ("injected drift window", "planted", "alert", lambda: drift(5, 3)),
     ("judge drifts from human labels", "planted", "alert", lambda: judge(0.05, 0.45)),
+    ("streaming error-rate shift", "planted", "alert", streaming),
     ("tampered audit entry", "planted", "tampered", lambda: audit(True)),
     ("clean upgrade promoted", "control", "promoted", lambda: release("v2")),
     ("stable production window", "control", "stable", lambda: drift(8, 2)),

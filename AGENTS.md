@@ -4,7 +4,7 @@ Purpose: demonstrates release safety for LLM changes: eval-gated promotion, cana
 
 Verify: `python3 evaluate.py`
 
-Pass condition: exit code 0 and this exact output line (leading spaces ignored): `6/6 planted failures caught, 4/4 controls passed`
+Pass condition: exit code 0 and this exact output line (leading spaces ignored): `7/7 planted failures caught, 4/4 controls passed`
 
 Scope: synthetic data, fixed seed, offline, under 60 seconds.
 

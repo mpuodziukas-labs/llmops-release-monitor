@@ -140,6 +140,27 @@ def psi(ref, cur, bins=10):
     return sum((qi - ri) * math.log(qi / ri) for ri, qi in zip(r, q))
 
 
+PH = {"delta": 0.05, "threshold": 0.3, "min_n": 30}  # illustrative Page-Hinkley settings
+
+
+def gauss_stream(segments, seed):
+    """segments: [(count, mean, sd), ...] joined into one seeded stream."""
+    rng = random.Random(seed)
+    return [rng.gauss(m, sd) for n, m, sd in segments for _ in range(n)]
+
+
+def page_hinkley(stream, delta, threshold, min_n):
+    """Index of the first upward mean shift, or None. Watch 1 - score for a quality drop."""
+    total = m = low = 0.0
+    for i, x in enumerate(stream):
+        total += x
+        m += x - total / (i + 1) - delta
+        low = min(low, m)
+        if i + 1 >= min_n and m - low > threshold:
+            return i
+    return None
+
+
 def human_labels(n, seed, prevalence=0.70):
     rng = random.Random(seed)
     return [1 if rng.random() < prevalence else 0 for _ in range(n)]

@@ -53,11 +53,36 @@ class Units(unittest.TestCase):
     def test_subprocess_under_60s(self):
         r = subprocess.run([sys.executable, "evaluate.py"], cwd=ROOT, capture_output=True, text=True, timeout=60)
         self.assertEqual(r.returncode, 0)
-        self.assertTrue(r.stdout.strip().endswith("6/6 planted failures caught, 4/4 controls passed"))
+        self.assertTrue(r.stdout.strip().endswith("7/7 planted failures caught, 4/4 controls passed"))
 
     def test_readme_matches_output(self):
         readme = (ROOT / "README.md").read_text()
         self.assertIn(run_main()[1].rstrip("\n"), readme)
+
+
+class PageHinkley(unittest.TestCase):
+    def stream(self, seed, *segs):
+        return rm.gauss_stream(list(segs), seed)
+
+    def test_catches_shift_within_50(self):
+        i = rm.page_hinkley(self.stream(11, (200, 0.20, 0.03), (200, 0.35, 0.03)), 0.05, 0.3, 30)
+        self.assertIsNotNone(i)
+        self.assertTrue(200 <= i < 250, i)
+
+    def test_stable_stream_no_alarm(self):
+        for seed in (1, 2, 3):
+            self.assertIsNone(rm.page_hinkley(self.stream(seed, (1000, 0.20, 0.03)), 0.05, 0.3, 30))
+
+    def test_empty_and_min_n(self):
+        self.assertIsNone(rm.page_hinkley([], 0.05, 0.3, 30))
+        early = [0.2] * 5 + [0.9] * 10
+        self.assertIsNotNone(rm.page_hinkley(early, 0.05, 0.3, 1))
+        self.assertIsNone(rm.page_hinkley(early, 0.05, 0.3, 100))
+
+    def test_by_hand(self):
+        # xs=[1,1,3], delta .5: i0 m=-.5, i1 m=-1 (M=-1), i2 mean=5/3, m=-1+(3-5/3-.5)=-1/6, m-M=5/6
+        self.assertEqual(rm.page_hinkley([1, 1, 3], 0.5, 0.8, 1), 2)
+        self.assertIsNone(rm.page_hinkley([1, 1, 3], 0.5, 0.84, 1))
 
 
 class Mutants(unittest.TestCase):
@@ -86,6 +111,12 @@ class Mutants(unittest.TestCase):
 
     def test_false_alarm_fails_control(self):
         self.assertTrue(any("stable production" in r for r in self.missed("psi", lambda *a, **k: 9.9)))
+
+    def test_page_hinkley_blind(self):
+        self.assertTrue(any("streaming" in r for r in self.missed("page_hinkley", lambda *a, **k: None)))
+
+    def test_page_hinkley_always_alarms(self):
+        self.assertTrue(any("streaming" in r for r in self.missed("page_hinkley", lambda *a, **k: 0)))
 
     def test_exit_code_one_in_subprocess(self):
         code = "import sys, evaluate, releasemon as rm; rm.psi = lambda *a, **k: 0.0; sys.exit(evaluate.main())"
