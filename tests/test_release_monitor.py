@@ -60,6 +60,13 @@ class Units(unittest.TestCase):
         self.assertIn(run_main()[1].rstrip("\n"), readme)
 
 
+class Regen(unittest.TestCase):
+    def test_readme_generated_blocks_are_a_fixed_point(self):
+        import regen
+        readme = (ROOT / "README.md").read_text()
+        self.assertEqual(regen.render(readme, regen.blocks()), readme)
+
+
 class PageHinkley(unittest.TestCase):
     def stream(self, seed, *segs):
         return rm.gauss_stream(list(segs), seed)
