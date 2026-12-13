@@ -43,7 +43,7 @@ flowchart LR
 ## Quick start
 
 ```bash
-python3 -m pip install -r requirements-dev.txt
+python3 -m pip install --require-hashes -r requirements-dev.txt
 make test      # unit tests, offline
 make mutants   # break each detector in a scratch copy, the tests must go RED
 make regen     # rebuild the generated tables below from code
@@ -140,7 +140,7 @@ Everything is Python 3 standard library, seeded, with no network and no model ca
 | `evaluate.py` exits with code one and a control row reads a failure | A detector became too strict and flags a clean case | Compare the expected and observed cells of that control row and loosen the detector only if the clean case is truly clean | `python3 evaluate.py` |
 | The unittest run fails on the README or the output block | The block under Run no longer equals the printed output | Paste the current output of `python3 evaluate.py` into the Run block | `python3 -m unittest discover -s tests` |
 | `mutants.py` prints a LIVE line | A flipped decision or weakened detector that the tests do not detect, which is a gap in the tests | Add or tighten a test until that line prints RED | `python3 mutants.py` |
-| `mutants.py` prints `control FAIL` or `pattern matched` | The unmodified tests fail in the copy (for example pytest is missing), or the source line a mutant targets has moved | Run `python3 -m pip install pytest`, or update the pattern in `mutants.py` | `python3 mutants.py` |
+| `mutants.py` prints `control FAIL` or `pattern matched` | The unmodified tests fail in the copy (for example pytest is missing), or the source line a mutant targets has moved | Run `python3 -m pip install --require-hashes -r requirements-dev.txt`, or update the pattern in `mutants.py` | `python3 mutants.py` |
 
 ## Emergency procedure
 
