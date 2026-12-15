@@ -17,3 +17,6 @@ regen:
 # Tracked code and docs must hold no dotted-quad address.
 scrub:
 	$(PY) scrub.py
+
+.PHONY: selftest
+selftest: mutants  ## planted-bug run: every planted bug must be caught

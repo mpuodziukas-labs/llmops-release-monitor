@@ -24,6 +24,10 @@ flowchart LR
     MUT["mutants.py"] -. edits copies, needs red .-> TST["tests/test_release_monitor.py"]
 ```
 
+## Selftest
+
+`make selftest` runs the planted-bug check: each planted bug must make the tests fail.
+
 ## Ticket
 
 | Field | Value |
