@@ -1,6 +1,6 @@
 # llmops-release-monitor
 
-Proves: LLMOps release safety: eval-gated promotion, canary rollback, drift and cost monitoring, with a tamper-evident audit log. Verify in 60s: `python3 evaluate.py`.
+Shows: LLMOps release safety: eval-gated promotion, canary rollback, drift and cost monitoring, with a tamper-evident audit log. Run it in 60s: `python3 evaluate.py`.
 
 Where this fits: NIST AI RMF function MANAGE. Sources in SOURCES.md.
 
@@ -51,7 +51,7 @@ make regen     # rebuild the generated tables below from code
 
 ## Business problem
 
-A bank, drugmaker, utility or logistics firm changes its LLM app: a new prompt, a new model id, a vendor update. In a regulated setting, someone must later show that the change was tested before release, watched while live, rolled back when it got worse, and that nobody edited the record afterward. Quality, speed and cost can each get worse on their own. The inputs can shift. The automated judge that scores outputs can slowly stop agreeing with human reviewers. This repo is a small pipeline that checks all of these and proves each check works by planting a failure and requiring it to be caught.
+A bank, drugmaker, utility or logistics firm changes its LLM app: a new prompt, a new model id, a vendor update. In a regulated setting, someone must later show that the change was tested before release, watched while live, rolled back when it got worse, and that nobody edited the record afterward. Quality, speed and cost can each get worse on their own. The inputs can shift. The automated judge that scores outputs can slowly stop agreeing with human reviewers. This repo is a small pipeline that checks all of these and shows each check works by planting a failure and requiring it to be caught.
 
 ## Run
 
