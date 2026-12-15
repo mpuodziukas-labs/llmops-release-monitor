@@ -160,6 +160,26 @@ The gate printed PASS but a real release went wrong: a version that this kind of
 
 The traffic is synthetic. Latency, tokens, prices and quality labels come from seeded random generators. Nothing here is production data, nothing came from customers, and no real model was called. The pipeline is a simulation of the release process, not a deployed system. The numbers prove the detectors work on planted cases. They do not predict real traffic.
 
+## Prior art
+
+- MLflow Model Registry: stores model versions with stage transitions and lineage.
+- Evidently: computes data and model drift reports, including population stability checks.
+- Argo Rollouts: runs canary releases for services and rolls back on a failed metric analysis.
+
+What this adds: one small standard-library pipeline that ties an offline eval gate, a canary with rollback rules, drift and judge-agreement checks and a hash-chained audit log together, with planted failures and clean controls so each detector is shown to fire and to stay quiet.
+
+## Failure modes
+
+Limits first: all traffic, latency and cost here are simulated, so none of this predicts a real release.
+
+| How this breaks | How the repo notices | What it does not catch |
+|---|---|---|
+| A detector goes blind or always fires | `python3 evaluate.py` planted rows and controls (`7/7 planted failures caught, 4/4 controls passed`); `make mutants` (`mutants killed 25/25`) | Failure shapes that are not planted |
+| An audit entry is edited or deleted in the middle | `test_chain_detects_edit_and_delete` and the `tampered audit entry` row | Newest entries cut off, or the whole file rewritten with fresh hashes |
+| A regression passes the gate and the canary | the canary SLO checks (quality 0.03, p95 1.25x, cost 1.30x) | Traffic the fixed sample did not cover; there is no staged ramp or interval on the SLO checks |
+| A downward shift in the streaming metric | none: `page_hinkley` detects upward shifts only (`tests/test_release_monitor.py::PageHinkley`) | Any drop in the mean |
+| The README tables drift from the code | `test_readme_matches_output` and `test_readme_generated_blocks_are_a_fixed_point` | Prose outside the generated blocks |
+
 ## Limitations
 
 - Thresholds (0.01, 0.03, 1.25x, 1.30x, PSI 0.20, kappa 0.70) are illustrative. Real values need your own baselines.
