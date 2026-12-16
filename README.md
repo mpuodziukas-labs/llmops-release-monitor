@@ -2,6 +2,28 @@
 
 Shows: LLMOps release safety: eval-gated promotion, canary rollback, drift and cost monitoring, with a tamper-evident audit log. Run it in 60s: `python3 evaluate.py`.
 
+<!-- if-then:begin sha=1966b2d9 -->
+Rolls back, blocks or alerts on a regressed LLM release; detects an edited audit entry.
+
+| if | then | expect |
+|---|---|---|
+| you want to see seven planted release failures caught and four clean controls pass | run `python3 evaluate.py` | exit 0, last lines below |
+
+```text
+clean upgrade promoted          control  promoted          promoted          OK
+stable production window        control  stable            stable            OK
+judge agrees with humans        control  stable            stable            OK
+untouched audit log             control  intact            intact            OK
+7/7 planted failures caught, 4/4 controls passed
+```
+
+| caught | limit |
+|---|---|
+| regressed version blocked; latency regression rolls back; cost blow-up rolls back; injected drift alerts; judge drift alerts; streaming error-rate shift alerts; tampered audit entry detected; 7/7 planted failures caught, 4/4 controls passed | Thresholds are illustrative. The hash chain cannot show newest entries were cut off, the canary runs once on a fixed sample, and drift covers one score distribution. |
+
+Exit 0 means these checks passed on this repo's own cases. It does not grade any other result.
+<!-- if-then:end -->
+
 Where this fits: NIST AI RMF function MANAGE. Sources in SOURCES.md.
 
 ## Architecture
@@ -55,7 +77,7 @@ make regen     # rebuild the generated tables below from code
 
 ## Business problem
 
-A bank, drugmaker, utility or logistics firm changes its LLM app: a new prompt, a new model id, a vendor update. In a regulated setting, someone must later show that the change was tested before release, watched while live, rolled back when it got worse, and that nobody edited the record afterward. Quality, speed and cost can each get worse on their own. The inputs can shift. The automated judge that scores outputs can slowly stop agreeing with human reviewers. This repo is a small pipeline that checks all of these and shows each check works by planting a failure and requiring it to be caught.
+A bank, drugmaker, utility or logistics firm changes its LLM app: a new prompt, a new model id, a vendor update. In a regulated setting, someone must later show that the change was tested before release, watched while live and rolled back when it got worse. They must also show that nobody edited the record afterward. Quality, speed and cost can each get worse on their own. The inputs can shift. The automated judge that scores outputs can slowly stop agreeing with human reviewers. This repo is a small pipeline that checks all of these. It shows each check works by planting a failure and requiring it to be caught.
 
 ## Run
 
@@ -86,23 +108,23 @@ untouched audit log             control  intact            intact            OK
 ```
 <!-- /regen:results -->
 
-The suite in `tests/` runs with unittest. Some tests are mutants: each one breaks a detector (gate, SLO check, PSI, judge drift, streaming test, chain check), asserts `evaluate.py` goes RED, then restores it and asserts GREEN.
+The suite in `tests/` runs with unittest. Some tests are mutants. Each one breaks a detector (gate, SLO check, PSI, judge drift, streaming test, chain check), asserts `evaluate.py` goes RED, then restores it and asserts GREEN.
 
 ## Design decisions and trade-offs
 
 - **Gate first, canary second.** The offline gate is cheap and blocks an obvious regression before any traffic sees it. The canary then catches what an offline score cannot see (latency, cost). The trade-off is that a candidate can pass both and still be worse on traffic the sample did not cover.
-- **Hash-chained audit log in the registry file.** Each entry stores the hash of the one before it, so an edit or deletion in the middle breaks the chain. It needs no service. It cannot show that the newest entries were cut off, because nothing outside the file anchors the head (see Limitations).
+- **Hash-chained audit log in the registry file.** Each entry stores the hash of the one before it. So an edit or deletion in the middle breaks the chain. It needs no service. It cannot show that the newest entries were cut off, because nothing outside the file anchors the head (see Limitations).
 - **PSI for a window, Page-Hinkley for a stream.** PSI needs a whole window and so reacts late. Page-Hinkley reads one value at a time and alarms sooner, but detects an upward shift only and its settings are tuned on synthetic data.
-- **Cohen's kappa for the judge.** An automated judge that drifts from human reviewers makes every other score suspect, so agreement is monitored as well as quality. Kappa corrects for chance agreement, which raw agreement does not.
+- **Cohen's kappa for the judge.** An automated judge that drifts from human reviewers makes every other score suspect. So the repo monitors agreement as well as quality. Kappa corrects for chance agreement, which raw agreement does not.
 - **Planted failures plus clean controls.** A detector that never fires looks green. Seven planted failures must be caught and four controls must be left alone, so both a blind detector and a jumpy one fail the run.
-- **Mutation check on the detectors.** `mutants.py` breaks each decision in a scratch copy and requires the tests to go RED, so the tests are shown able to fail.
+- **Mutation check on the detectors.** `mutants.py` breaks each decision in a scratch copy and requires the tests to go RED. So the tests are shown able to fail.
 - **Standard library and fixed seeds.** Every run is reproducible and offline. The cost is that nothing here has seen real traffic.
 
 ## Latency, throughput and the release objectives
 
-All latency, token and cost figures here are **simulated**. A seeded generator draws each request's latency from a log-normal distribution around the profile's median, and token counts from a normal distribution. No model was called and no request was timed. The table shows what the canary computes for each candidate against the `v1` baseline; the values follow from the profiles in `evaluate.py`, and the canary tests whether the detector reacts, not what a real service would do. No throughput figure is claimed.
+All latency, token and cost figures here are **simulated**. A seeded generator draws each request's latency from a log-normal distribution around the profile's median, and token counts from a normal distribution. No model was called and no request was timed. The table shows what the canary computes for each candidate against the `v1` baseline. The values follow from the profiles in `evaluate.py`. The canary tests whether the detector reacts, not what a real service would do. No throughput figure is claimed.
 
-The objectives the canary enforces, as a per-release tolerance rather than a rolling error budget (a rolling budget needs real traffic over time): quality may drop at most 0.03 against baseline, p95 latency may be at most 1.25x baseline, and cost per 1k requests may be at most 1.30x baseline. Any breach rolls the candidate back and writes the reason to the audit log. Cost is in synthetic dollars at a flat price per token.
+The objectives the canary enforces are a per-release tolerance, not a rolling error budget (a rolling budget needs real traffic over time). Quality may drop at most 0.03 against baseline. The p95 latency may be at most 1.25x baseline. Cost per 1k requests may be at most 1.30x baseline. Any breach rolls the candidate back and writes the reason to the audit log. Cost is in synthetic dollars at a flat price per token.
 
 <!-- regen:canary -->
 | candidate | p95 ms base | p95 ms canary | cost per 1k base | cost per 1k canary | quality base | quality canary | outcome |
@@ -113,7 +135,7 @@ The objectives the canary enforces, as a per-release tolerance rather than a rol
 | v5-costly | 1201 | 1191 | 4.79 | 10.74 | 0.903 | 0.908 | rollback: cost |
 <!-- /regen:canary -->
 
-The table above calls the canary directly and skips the offline gate, so each row shows the SLO check on its own. In a real release `v3-regressed` never reaches canary: its offline quality 0.80 is below the gate floor of 0.90 minus 0.01, so the planted row `regressed version blocked` stops it first (`evaluate.py`, function `release`).
+The table above calls the canary directly and skips the offline gate, so each row shows the SLO check on its own. In a real release `v3-regressed` never reaches canary: its offline quality 0.80 is below the gate floor of 0.90 minus 0.01. So the planted row `regressed version blocked` stops it first (`evaluate.py`, function `release`).
 
 ## How it works
 
@@ -122,13 +144,13 @@ The table above calls the canary directly and skips the offline gate, so each ro
 - Canary: 10% of simulated traffic goes to the candidate. A seeded generator makes labelled requests with latency and token counts. The pipeline computes quality, p95 latency, cost per 1k requests and token totals. A breach rolls back and writes the reason to the audit log. SLOs: quality drop over 0.03, p95 over 1.25x baseline, cost over 1.30x baseline.
 - Drift monitor: population stability index (PSI, 10 bins from the reference window) on output scores. Above 0.20 is an alert. Judge-to-human agreement uses Cohen's kappa written by hand (observed agreement minus chance agreement, over one minus chance). It alerts if kappa falls under 0.70 or drops more than 0.15 from the reference.
 - Streaming drift: the Page-Hinkley test reads one value at a time and returns the index of the first upward shift in the mean. It is built for live traffic, where PSI needs a whole window. A quality drop is watched as an error rate, so it is an upward shift. The planted case steps an error rate from 0.20 to 0.35 and must alarm within 50 samples. A stable stream of 1000 values raises no alarm in the tests. The settings (delta 0.05, threshold 0.3, minimum 30 samples) are illustrative.
-- Planted failures: a regressed version, a latency regression, a cost blow-up, an injected drift window, a judge that grows lenient, a streaming error-rate shift, and a tampered audit entry. Four clean controls must pass.
+- Planted failures: a regressed version, a latency regression, a cost blow-up and an injected drift window. Others are a judge that grows lenient, a streaming error-rate shift, and a tampered audit entry. Four clean controls must pass.
 
 Everything is Python 3 standard library, seeded, with no network and no model calls. It runs in well under a second.
 
 ## Normal procedure
 
-1. From the repo root run `python3 evaluate.py`. It runs every planted failure and every control, prints one row each, and exits with code zero only when every planted failure is caught and every control passes.
+1. From the repo root run `python3 evaluate.py`. It runs every planted failure and every control and prints one row each. It exits with code zero only when every planted failure is caught and every control passes.
 2. Read the rows. The columns are case, kind, expected, observed and result. A planted row is OK when the observed outcome equals the expected one, such as `blocked` or `rollback:latency`. A control row is OK when the clean case is left alone, such as `promoted` or `intact`.
 3. PASS means every row reads `OK` and the last line reads as quoted here:
 
@@ -150,10 +172,10 @@ Everything is Python 3 standard library, seeded, with no network and no model ca
 
 ## Emergency procedure
 
-The gate printed PASS but a real release went wrong: a version that this kind of check should have blocked or rolled back stayed live, or an edited record read as intact.
+The gate printed PASS but a real release went wrong. A version that this kind of check should have blocked or rolled back stayed live, or an edited record read as intact.
 
-1. Freeze: stop promoting versions on the strength of this check, hold the live version where it is, and record the repo commit and what the live system did.
-2. Replay: express the missed case as a new planted failure in `evaluate.py`, make the detector in `releasemon.py` catch it, add a test and a mutant in `mutants.py`. Then run `python3 evaluate.py` and `python3 mutants.py` and expect the last lines quoted under Test and mutation evidence.
+1. Freeze: stop promoting versions on the strength of this check. Hold the live version where it is. Record the repo commit and what the live system did.
+2. Replay: express the missed case as a new planted failure in `evaluate.py`. Make the detector in `releasemon.py` catch it. Add a test and a mutant in `mutants.py`. Then run `python3 evaluate.py` and `python3 mutants.py` and expect the last lines quoted under Test and mutation evidence.
 3. Tell: the owner (michael@puodziukas.dev) and everyone who relied on the check. Name the missed detector and the Limitations item that covers it.
 
 ## Honesty statement
@@ -166,7 +188,7 @@ The traffic is synthetic. Latency, tokens, prices and quality labels come from s
 - Evidently: computes data and model drift reports, including population stability checks.
 - Argo Rollouts: runs canary releases for services and rolls back on a failed metric analysis.
 
-What this adds: one small standard-library pipeline that ties an offline eval gate, a canary with rollback rules, drift and judge-agreement checks and a hash-chained audit log together, with planted failures and clean controls so each detector is shown to fire and to stay quiet.
+What this adds: one small standard-library pipeline with an offline eval gate and a canary with rollback rules. It also has drift and judge-agreement checks and a hash-chained audit log. It carries planted failures and clean controls so each detector is shown to fire and to stay quiet.
 
 ## Failure modes
 

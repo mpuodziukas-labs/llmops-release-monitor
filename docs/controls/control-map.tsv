@@ -1,0 +1,6 @@
+framework	control_id	gate	title
+NIST-AI-RMF	MANAGE 4.1	oracle	Risk treatments, response, recovery and communication documented and monitored
+NIST-800-53r5	AU-10	audit-chain	Non-repudiation
+NIST-800-53r5	SA-11(7)	mutants	Verify Scope of Testing and Evaluation
+NIST-800-53r5	SI-7	regen	Software, Firmware, and Information Integrity
+NIST-800-53r5	CM-6	scrub	Configuration Settings
